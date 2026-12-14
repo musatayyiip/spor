@@ -25,9 +25,10 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npx cap add android
-      - name: Icons
-        continue-on-error: true
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#6A5AE8' --iconBackgroundColorDark '#6A5AE8'
+      - name: Icons and splash
+        run: |
+          node -e "const sharp=require('sharp');sharp('assets/splash.jpg').png().toFile('assets/splash.png').then(()=>require('fs').copyFileSync('assets/splash.png','assets/splash-dark.png'))"
+          npx capacitor-assets generate --android
       - name: Notification icon
         run: |
           mkdir -p android/app/src/main/res/drawable
@@ -65,4 +66,4 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ github.run_number }}" spor.apk --title "SPOR 1.${{ github.run_number }}" --notes "Android kabuğu"
+        run: gh release create "v${{ github.run_number }}" spor.apk --title "FitRise 1.${{ github.run_number }}" --notes "Android kabuğu"

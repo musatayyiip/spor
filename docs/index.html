@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D0F13" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex">
-<title>SPOR</title>
+<title>FitRise</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -61,7 +61,8 @@ input::placeholder{color:var(--muted);opacity:.7}
 .brand{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .brand .logo{width:34px;height:34px;border-radius:10px;background:var(--gym);color:#fff;display:grid;place-items:center}
 .brand .logo svg{width:22px;height:22px}
-.brand b{font-family:var(--display);font-size:15px;letter-spacing:.14em;color:var(--fg)}
+.brand b{font-family:var(--display);font-size:17px;letter-spacing:.01em;color:var(--fg)}
+.brand img.logo{object-fit:cover;background:#070a15}
 .hello{padding-block:8px 4px}
 .rings{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
 .rings svg{width:148px;height:148px;display:block}
@@ -202,12 +203,31 @@ body.resting #app{padding-bottom:110px}
 .set2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .syncline{font-size:12px;color:var(--muted);text-align:center}
 .syncline button{color:var(--gym);font-weight:600;text-decoration:underline;text-underline-offset:2px;min-height:28px}
+#intro{position:fixed;inset:0;z-index:100;background:#03060c;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease}
+#intro video{width:100%;max-width:calc(100vh * .75);aspect-ratio:3/4;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%)}
+#intro img{display:none;width:44vw;max-width:220px;border-radius:22%}
+#intro.still video{display:none}#intro.still img{display:block}
+#intro.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="intro"><video src="intro.mp4" muted playsinline autoplay preload="auto"></video><img src="logo.png" alt="FitRise"></div>
+<script>
+/* opening animation: once per cold start, tap to skip, still logo if the video cannot play */
+(()=>{const el=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('intro')==='1'}catch(e){}
+  if(seen){el.remove();return}
+  try{sessionStorage.setItem('intro','1')}catch(e){}
+  const v=el.querySelector('video');let done=false;
+  const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),450)};
+  const still=()=>{if(done||el.classList.contains('still'))return;el.classList.add('still');setTimeout(end,1600)};
+  v.addEventListener('ended',()=>setTimeout(end,250));v.addEventListener('error',still);el.addEventListener('click',end);
+  try{const p=v.play();if(p&&p.catch)p.catch(still)}catch(e){still()}
+  setTimeout(()=>{if(!done&&v.currentTime<0.05)still()},1500);setTimeout(end,6000);
+})();
+</script>
 
 <div class="wrap" id="app">
-  <div class="hello"><div class="lbl">Bugün</div><h1>SPOR</h1></div>
+  <div class="hello"><div class="lbl">Bugün</div><h1>FitRise</h1></div>
   <div class="card empty">Programın ve ölçümlerin yükleniyor.</div>
 </div>
 <div id="sheet"></div>
@@ -434,7 +454,7 @@ function selCard(){const sel=S.calSel;if(!sel)return'';const t=today();const ws=
 function syncLine(){const sy=S.sync;if(!sy)return'';
   return`<p class="syncline">${sy.pending?sy.pending+' değişiklik gönderiliyor':'Kayıtlar eşitlendi'}</p>`}
 function renderSetup(){const c=loadCfg()||{};
-  return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b></div><h1>Bağlantı</h1></div>
+  return`<div class="hello"><div class="brand"><img class="logo" src="logo.png" alt=""><b>FitRise</b></div><h1>Bağlantı</h1></div>
   <div class="card stack"><p class="small" style="margin:0">Kayıtların özel bir depoda duruyor. Bu cihazın onları okuyup yazabilmesi için erişim anahtarını bir kez yapıştır. Anahtar yalnız bu cihazda saklanır.</p>
     <div class="field"><label class="lbl" for="suTok">Erişim anahtarı</label><input id="suTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.token?'Kayıtlı anahtar duruyor, değiştirmek için yapıştır':'github_pat_…'}"></div>
     <div class="field"><label class="lbl" for="suRepo">Depo</label><input id="suRepo" autocapitalize="off" spellcheck="false" value="${esc(c.repo||DEF_REPO)}"></div>
@@ -450,7 +470,7 @@ function renderHome(){
   const B=S.body;const L=B[B.length-1];const F=B[0];
   const wpts=B.filter(x=>x.weight!=null).map(x=>({y:x.weight}));
   const hr=new Date().getHours();const nm=S.settings.name?' '+S.settings.name:'';const greet=(hr<12?'Günaydın':hr<18?'Merhaba':'İyi akşamlar')+nm;
-  return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b><button class="round" data-act="settings" aria-label="Ayarlar" style="margin-left:auto">${IC.cog}</button></div><div class="lbl">${esc(trLong(t))}</div><h1>${esc(greet)}</h1></div>
+  return`<div class="hello"><div class="brand"><img class="logo" src="logo.png" alt=""><b>FitRise</b><button class="round" data-act="settings" aria-label="Ayarlar" style="margin-left:auto">${IC.cog}</button></div><div class="lbl">${esc(trLong(t))}</div><h1>${esc(greet)}</h1></div>
   ${calCard()}${selCard()}
   <button class="hero" data-go="gym" data-today="1"><span><span class="t">Antrenman</span>
       <span class="v">${fin?'Bugün tamamlandı':todayW?todayW.day+'. gün sürüyor':nd+'. gün sırada'}</span><span class="s">${todayW?tDone+' hareket kaydedildi':lastW?'Son antrenman: '+trDate(lastW.date):'Henüz kayıt yok'}</span></span>
