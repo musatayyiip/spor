@@ -1,0 +1,15 @@
+{
+  "appId": "app.spor.defter",
+  "appName": "SPOR",
+  "webDir": "docs",
+  "server": {
+    "url": "https://musatayyiip.github.io/spor/",
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_spor",
+      "iconColor": "#6A5AE8"
+    }
+  }
+}

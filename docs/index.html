@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPOR</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#F4F5F8;color:#15171C;margin:0;padding:24px 18px;line-height:1.4}
+h1{font-size:24px;margin:0 0 4px} p{color:#6B7280;margin:0 0 18px}
+button{display:block;width:100%;font:inherit;font-weight:600;border:0;border-radius:99px;padding:15px;margin:10px 0;background:#15171C;color:#fff}
+button.l{background:#fff;color:#15171C}
+#st{background:#fff;border-radius:16px;padding:14px;font-size:14px;margin-bottom:8px}
+#log{font-size:13px;color:#6B7280;white-space:pre-wrap;margin-top:14px}
+@media (prefers-color-scheme:dark){body{background:#0D0F13;color:#ECEEF2}#st,button.l{background:#171A20;color:#ECEEF2}button{background:#ECEEF2;color:#0D0F13}}
+</style></head><body>
+<h1>SPOR kabuk testi</h1><p>Bildirim ve titreşimin uygulama kapalıyken çalıştığını deniyoruz.</p>
+<div id="st">Kontrol ediliyor…</div>
+<button id="perm" class="l">1. Bildirim izni ver</button>
+<button id="n10">2. 10 saniye sonra bildirim</button>
+<button id="n90">3. 90 saniye sonra bildirim</button>
+<button id="vib" class="l">Şimdi titret</button>
+<div id="log"></div>
+<script>
+const $=s=>document.querySelector(s);const log=m=>{$('#log').textContent=new Date().toLocaleTimeString('tr-TR')+'  '+m+'\n'+$('#log').textContent};
+const C=window.Capacitor,P=C&&C.Plugins||{},LN=P.LocalNotifications,H=P.Haptics;
+const native=!!(C&&C.isNativePlatform&&C.isNativePlatform());
+$('#st').textContent=native?'Uygulamanın içindesin. Bildirim eklentisi: '+(LN?'var':'yok')+', titreşim eklentisi: '+(H?'var':'yok')+'.':'Bu sayfa tarayıcıda açık. Test için APK\'yı kurup uygulamadan aç.';
+async function channel(){try{await LN.createChannel({id:'spor',name:'SPOR',description:'Hatırlatmalar',importance:5,visibility:1,vibration:true})}catch(e){log('Kanal: '+e.message)}}
+async function sched(sec,id){if(!LN)return log('Bildirim eklentisi yok');try{await channel();
+  const r=await LN.schedule({notifications:[{id,title:'SPOR',body:sec+' saniyelik test bildirimi',channelId:'spor',schedule:{at:new Date(Date.now()+sec*1000),allowWhileIdle:true}}]});
+  log(sec+' sn sonraya kuruldu. Şimdi uygulamadan çık ya da ekranı kilitle.')}catch(e){log('Hata: '+e.message)}}
+$('#perm').onclick=async()=>{if(!LN)return log('Bildirim eklentisi yok');try{const r=await LN.requestPermissions();log('Bildirim izni: '+r.display);
+  if(LN.checkExactNotificationSetting){const x=await LN.checkExactNotificationSetting();log('Tam zamanlı alarm: '+x.exact_alarm)}}catch(e){log('Hata: '+e.message)}};
+$('#n10').onclick=()=>sched(10,1);$('#n90').onclick=()=>sched(90,2);
+$('#vib').onclick=async()=>{try{if(H){await H.vibrate({duration:400});log('Titreşim gönderildi (eklenti)')}else if(navigator.vibrate){navigator.vibrate(400);log('Titreşim gönderildi (tarayıcı)')}else log('Titreşim desteklenmiyor')}catch(e){log('Hata: '+e.message)}};
+</script></body></html>
