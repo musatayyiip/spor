@@ -237,6 +237,7 @@ const IC={
   check:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
   pen:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
   up:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  cog:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'};
 
 const S={db:null,dbState:'wait',progLoaded:false,program:null,settings:{},workouts:[],body:[],water:{},
@@ -408,7 +409,7 @@ function sheetSettings(){const st=S.settings;const opt=(vals,cur,f=x=>x)=>vals.m
       <div class="field"><label class="lbl" for="stWF">İlk hatırlatma</label><select id="stWF">${opt(hrs,clampH(st.waterFrom,9),hh)}</select></div>
       <div class="field"><label class="lbl" for="stWT">Son hatırlatma</label><select id="stWT">${opt(hrs,clampH(st.waterTo,21),hh)}</select></div></div>
       <div class="xs muted">${NATIVE?'Hedefe ulaştığın gün kalan hatırlatmalar gelmez.':'Hatırlatmalar yalnız telefondaki uygulamada çalışır.'}</div></div>
-    <button class="btn dark full" id="stSave">Kaydet</button>`,sh=>{$('#stSave',sh).onclick=async()=>{const v=id=>$('#'+id,sh).value;
+    <button class="btn dark full" id="stSave">Kaydet</button><button class="btn link small" data-act="setupOpen" style="align-self:center">Bağlantı ayarları</button>`,sh=>{$('#stSave',sh).onclick=async()=>{const v=id=>$('#'+id,sh).value;
       S.settings={...S.settings,restOn:v('stRO')==='1',restSec:+v('stRS'),waterOn:v('stWO')==='1',waterGoal:+v('stWG'),waterRemind:v('stWR')==='1',waterEvery:+v('stWE'),waterFrom:+v('stWF'),waterTo:Math.max(+v('stWF'),+v('stWT'))};
       save('settings/main',S.settings,0);closeSheet();if(!restOn())restStop();render();
       if(LN&&waterOn()&&S.settings.waterRemind!==false&&!(await notifPerm(true)))toast('Bildirim izni yok, hatırlatma gelmez');wpSig='';waterPlan();toast('Ayarlar kaydedildi')}})}
@@ -431,7 +432,7 @@ function selCard(){const sel=S.calSel;if(!sel)return'';const t=today();const ws=
     ${ws.length?ws.map(w=>`<div><div class="lbl" style="margin-bottom:2px">${w.day}. gün</div>${doneEntries(w).map(e=>`<div class="li"><div class="grow">${esc(e.ex)}</div><b class="num">${fmt(e.kg)} kg</b></div>`).join('')}</div>`).join('')
       :`<div class="empty" style="padding:8px">Bu gün antrenman kaydı yok.</div>`}${waterOn()&&waterOf(sel)?`<div class="li" style="border-top:1px solid var(--line)"><div class="grow">Su</div><b class="num">${waterOf(sel)} / ${waterGoal()} bardak</b></div>`:''}</div>`}
 function syncLine(){const sy=S.sync;if(!sy)return'';
-  return`<p class="syncline">${sy.pending?sy.pending+' değişiklik gönderiliyor':'Kayıtlar eşitlendi'} · <button data-act="settings">Ayarlar</button> · <button data-act="setupOpen">Bağlantı</button></p>`}
+  return`<p class="syncline">${sy.pending?sy.pending+' değişiklik gönderiliyor':'Kayıtlar eşitlendi'}</p>`}
 function renderSetup(){const c=loadCfg()||{};
   return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b></div><h1>Bağlantı</h1></div>
   <div class="card stack"><p class="small" style="margin:0">Kayıtların özel bir depoda duruyor. Bu cihazın onları okuyup yazabilmesi için erişim anahtarını bir kez yapıştır. Anahtar yalnız bu cihazda saklanır.</p>
@@ -449,7 +450,7 @@ function renderHome(){
   const B=S.body;const L=B[B.length-1];const F=B[0];
   const wpts=B.filter(x=>x.weight!=null).map(x=>({y:x.weight}));
   const hr=new Date().getHours();const nm=S.settings.name?' '+S.settings.name:'';const greet=(hr<12?'Günaydın':hr<18?'Merhaba':'İyi akşamlar')+nm;
-  return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b></div><div class="lbl">${esc(trLong(t))}</div><h1>${esc(greet)}</h1></div>
+  return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b><button class="round" data-act="settings" aria-label="Ayarlar" style="margin-left:auto">${IC.cog}</button></div><div class="lbl">${esc(trLong(t))}</div><h1>${esc(greet)}</h1></div>
   ${calCard()}${selCard()}
   <button class="hero" data-go="gym" data-today="1"><span><span class="t">Antrenman</span>
       <span class="v">${fin?'Bugün tamamlandı':todayW?todayW.day+'. gün sürüyor':nd+'. gün sırada'}</span><span class="s">${todayW?tDone+' hareket kaydedildi':lastW?'Son antrenman: '+trDate(lastW.date):'Henüz kayıt yok'}</span></span>
@@ -682,7 +683,7 @@ document.addEventListener('click',ev=>{
     case'pUp':{const it=PD.days[+d.d].items;const i=+d.i;if(i>0)[it[i-1],it[i]]=[it[i],it[i-1]];sheetProgram();break}
     case'pSave':PD.days.forEach(dd=>dd.items=dd.items.filter(i=>i.name.trim()));S.program=PD;save('program/main',PD,0);PD=null;S.draft=null;closeSheet();render();toast('Program kaydedildi');break;
     case'retry':S.db&&S.db.refresh().catch(()=>toast('Bağlanılamadı'));break;
-    case'setupOpen':S.prevState=S.dbState;S.dbState='setup';render(false);break;
+    case'setupOpen':closeSheet();S.prevState=S.dbState;S.dbState='setup';render(false);break;
     case'setupCancel':S.dbState=S.prevState||'ok';render(false);break;
     case'setupSave':{const old=loadCfg()||{};const c={token:($('#suTok').value||'').trim()||old.token||'',repo:($('#suRepo').value||'').trim()||DEF_REPO,file:($('#suFile').value||'').trim()||'spor.json'};
       const msg=$('#suMsg');if(!c.token){msg.textContent='Erişim anahtarını yapıştır.';break}
