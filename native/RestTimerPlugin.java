@@ -1,0 +1,72 @@
+package app.spor.defter;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/** Ongoing notification that counts down to the end of the rest period. */
+@CapacitorPlugin(name = "RestTimer")
+public class RestTimerPlugin extends Plugin {
+    private static final String CHANNEL = "sayac";
+    private static final int ID = 9002;
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        Double endAt = call.getDouble("endAt");
+        if (endAt == null) {
+            call.reject("endAt gerekli");
+            return;
+        }
+        long end = endAt.longValue();
+        long left = end - System.currentTimeMillis();
+        Context c = getContext();
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (left <= 0) {
+            nm.cancel(ID);
+            call.resolve();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Dinlenme geri sayımı", NotificationManager.IMPORTANCE_LOW);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_spor)
+            .setContentTitle(call.getString("title", "Dinlenme"))
+            .setContentText(call.getString("text", "Süre bitince telefon titrer"))
+            .setWhen(end)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setColor(0xFF6A5AE8)
+            .setTimeoutAfter(left);
+        Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (launch != null) {
+            b.setContentIntent(PendingIntent.getActivity(c, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        b.getExtras().putBoolean("android.requestPromotedOngoing", true);
+        nm.notify(ID, b.build());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        NotificationManager nm = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.cancel(ID);
+        call.resolve();
+    }
+}

@@ -339,7 +339,7 @@ function spark(pts,color){if(pts.length<2)return'';const W=70,H=30;const ys=pts.
 
 /* ---------- native shell (Capacitor): notifications and vibration ---------- */
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
-const LN=NATIVE&&CAP.Plugins&&CAP.Plugins.LocalNotifications||null,HAP=NATIVE&&CAP.Plugins&&CAP.Plugins.Haptics||null;
+const LN=NATIVE&&CAP.Plugins&&CAP.Plugins.LocalNotifications||null,HAP=NATIVE&&CAP.Plugins&&CAP.Plugins.Haptics||null,RT=NATIVE&&CAP.Plugins&&CAP.Plugins.RestTimer||null;
 const REST_ID=9001,W_IDS=9100;
 function buzz(){try{if(HAP)HAP.vibrate({duration:500});else navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 let chP=null;function channels(){if(!LN)return Promise.resolve();return chP=chP||(async()=>{
@@ -354,6 +354,7 @@ const restOn=()=>S.settings.restOn!==false;
 const restSec=()=>Math.min(600,Math.max(15,Math.round(+S.settings.restSec||90)));
 const REST={end:0,t:null,over:0,seq:0,chain:Promise.resolve(),armed:false};
 function restNotify(on){if(!LN)return;const q=++REST.seq;REST.armed=!!on;
+  if(RT){try{(on?RT.start({endAt:REST.end,title:'Dinlenme',text:'Süre bitince telefon titrer'}):RT.stop()).catch(()=>{})}catch(e){}}
   REST.chain=REST.chain.then(async()=>{try{await LN.cancel({notifications:[{id:REST_ID}]})}catch(e){}
     if(q!==REST.seq||!on)return;
     try{await channels();await LN.schedule({notifications:[{id:REST_ID,title:'Dinlenme bitti',body:'Sıradaki harekete geç.',channelId:'dinlenme',schedule:{at:new Date(REST.end),allowWhileIdle:true},autoCancel:true}]})}catch(e){}})}
