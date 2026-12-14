@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0D0F13" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex">
 <title>FitRise</title>
+<script>try{const t=localStorage.getItem("sp_theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -15,18 +16,39 @@
   --bg:#F4F5F8; --surface:#FFFFFF; --surface2:#EEF0F4; --fg:#15171C; --muted:#6B7280; --line:#E3E6EC;
   --day:#EE5A2F; --week:#0F9C92; --gym:#6A5AE8;
   --day-t:#FBE3DA; --week-t:#D6F0EE; --gym-t:#E5E2FB;
-  --good:#16865A; --warn:#B45F06; --danger:#C2271C;
+  --good:#16865A; --warn:#B45F06; --danger:#C2271C; --on-gym:#FFFFFF;
   --display:"Sora",system-ui,sans-serif; --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:20px; --shadow:0 1px 2px rgba(20,24,35,.04),0 6px 20px rgba(20,24,35,.06);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0D0F13; --surface:#171A20; --surface2:#20242C; --fg:#ECEEF2; --muted:#9AA1AE; --line:#272B34;
   --day:#FF7B55; --week:#2FD3C4; --gym:#9D90FF; --day-t:#3A2219; --week-t:#123331; --gym-t:#262243;
-  --good:#4CCB8E; --warn:#F2A64A; --danger:#FF8A80; --shadow:none; color-scheme:dark}}
+  --good:#4CCB8E; --warn:#F2A64A; --danger:#FF8A80; --on-gym:#14102E; --shadow:none; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0D0F13; --surface:#171A20; --surface2:#20242C; --fg:#ECEEF2; --muted:#9AA1AE; --line:#272B34;
   --day:#FF7B55; --week:#2FD3C4; --gym:#9D90FF; --day-t:#3A2219; --week-t:#123331; --gym-t:#262243;
-  --good:#4CCB8E; --warn:#F2A64A; --danger:#FF8A80; --shadow:none; color-scheme:dark}
+  --good:#4CCB8E; --warn:#F2A64A; --danger:#FF8A80; --on-gym:#14102E; --shadow:none; color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="krom"]{
+  --bg:#05070D; --surface:#0E131C; --surface2:#182030; --fg:#EEF3FA; --muted:#93A0B4; --line:#1F2838;
+  --day:#F2A66B; --week:#5FD4E8; --gym:#A9C8F5; --day-t:#33241A; --week-t:#10303A; --gym-t:#162338;
+  --good:#4CCB8E; --warn:#F2A64A; --danger:#FF8A80; --on-gym:#06101E; --shadow:none; color-scheme:dark}
+:root[data-theme="orman"]{
+  --bg:#0A100D; --surface:#121A15; --surface2:#1B2620; --fg:#EAF2EC; --muted:#94A69A; --line:#223029;
+  --day:#F2B15C; --week:#5CC8E0; --gym:#6FDC9C; --day-t:#33281A; --week-t:#12303A; --gym-t:#153223;
+  --good:#6FDC9C; --warn:#F2A64A; --danger:#FF8A80; --on-gym:#06140C; --shadow:none; color-scheme:dark}
+:root[data-theme="okyanus"]{
+  --bg:#F1F5FA; --surface:#FFFFFF; --surface2:#E6EDF5; --fg:#10202F; --muted:#5E6E80; --line:#DAE3EE;
+  --day:#E0662F; --week:#0E9AA0; --gym:#1769C2; --day-t:#FBE5DA; --week-t:#D5F0F0; --gym-t:#DCEBFA;
+  --good:#16865A; --warn:#B45F06; --danger:#C2271C; --on-gym:#FFFFFF; --shadow:0 1px 2px rgba(20,24,35,.04),0 6px 20px rgba(20,24,35,.06); color-scheme:light}
+:root[data-theme="gunbatimi"]{
+  --bg:#FAF4EE; --surface:#FFFFFF; --surface2:#F3E9DF; --fg:#2A1B14; --muted:#7A665B; --line:#EBDDD0;
+  --day:#B86E08; --week:#0F8F86; --gym:#C83F24; --day-t:#F8E8CC; --week-t:#D6EEEC; --gym-t:#FBE0D8;
+  --good:#16865A; --warn:#B45F06; --danger:#C2271C; --on-gym:#FFFFFF; --shadow:0 1px 2px rgba(40,24,15,.04),0 6px 20px rgba(40,24,15,.07); color-scheme:light}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:14px;background:var(--surface2);font-size:12px;font-weight:600;border:2px solid transparent;min-width:0}
+.themes button.on{border-color:var(--gym)}
+.themes i{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
 html,body{background:var(--bg)}
 body{color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
 *{box-sizing:border-box}
@@ -84,7 +106,7 @@ input::placeholder{color:var(--muted);opacity:.7}
 .tile .mini i{width:8px;height:8px;border-radius:2px;background:var(--surface2)}
 .tile .mini i.on{background:var(--gym)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.hero{background:var(--gym);color:var(--bg);border-radius:var(--r);padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;box-shadow:var(--shadow)}
+.hero{background:var(--gym);color:var(--on-gym);border-radius:var(--r);padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;box-shadow:var(--shadow)}
 .hero>span:first-child{min-width:0}
 .hero .t{display:block;font-size:13px;font-weight:600;opacity:.85}
 .hero .v{display:block;font-family:var(--display);font-size:22px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin-top:2px}
@@ -136,15 +158,15 @@ input::placeholder{color:var(--muted);opacity:.7}
 .tile.wide{grid-column:span 2;min-height:112px}
 .cal-stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .cal-stats b{font-family:var(--display);font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums}
-.donebar{background:var(--gym);color:#fff;border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.donebar button{color:#fff;background:rgba(255,255,255,.18);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px}
+.donebar{background:var(--gym);color:var(--on-gym);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.donebar button{color:var(--on-gym);background:color-mix(in srgb,var(--on-gym) 18%,transparent);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
 .cal .wd{font-size:12px;color:var(--muted);font-weight:600;padding-bottom:2px}
 .cal .d{aspect-ratio:1;max-width:100%;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;line-height:1.05;position:relative}
 .cal .d.out{visibility:hidden}
 .cal .d.today{box-shadow:inset 0 0 0 2px var(--fg)}
-.cal .d.gym{background:var(--gym);color:#fff}
+.cal .d.gym{background:var(--gym);color:var(--on-gym)}
 .cal .d small{font-size:10px;font-weight:600;opacity:.85}
 .cal .d.sel{outline:2px solid var(--day);outline-offset:2px}
 .cal .d.future{color:var(--muted);opacity:.6}
@@ -414,10 +436,18 @@ async function waterPlanNow(){const st=S.settings;const t=today();const on=water
       out.push({id:W_IDS+d*24+h,title:'Su içme zamanı',body:d===0?'Bugün '+waterOf(t)+' / '+waterGoal()+' bardak içtin.':'Bir bardak su iç.',channelId:'su',actionTypeId:'su',schedule:{at,allowWhileIdle:true},autoCancel:true})})}
   if(out.length)await LN.schedule({notifications:out})}
 
+/* ---------- themes ---------- */
+const THEMES=[['auto','Otomatik','#F4F5F8','#0D0F13'],['light','Mor açık','#F4F5F8','#6A5AE8'],['dark','Mor koyu','#0D0F13','#9D90FF'],['krom','Krom','#05070D','#A9C8F5'],['okyanus','Okyanus','#F1F5FA','#1769C2'],['orman','Orman','#0A100D','#6FDC9C'],['gunbatimi','Gün batımı','#FAF4EE','#C83F24']];
+const themeNow=()=>{const t=ls.get('sp_theme');return THEMES.some(x=>x[0]===t)?t:'auto'};
+function applyTheme(k){if(!THEMES.some(x=>x[0]===k))k='auto';if(k==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',k);ls.set('sp_theme',k)}
+
 /* ---------- settings sheet ---------- */
 function sheetSettings(){const st=S.settings;const opt=(vals,cur,f=x=>x)=>vals.map(v=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${f(v)}</option>`).join('');
   const hrs=[...Array(24).keys()],hh=h=>pad(h)+':00',oo=v=>v==='1'?'Açık':'Kapalı';
-  openSheet('Ayarlar',`<div class="card stack"><h3>Dinlenme sayacı</h3>
+  openSheet('Ayarlar',`<div class="card stack"><h3>Görünüm</h3>
+      <div class="themes">${THEMES.map(([k,n,a,b])=>`<button class="${themeNow()===k?'on':''}" data-act="theme" data-k="${k}" aria-pressed="${themeNow()===k}"><i style="--a:${a};--b:${b}"></i>${n}</button>`).join('')}</div>
+      <div class="xs muted">Otomatik, telefonun açık ya da koyu ayarına uyar.</div></div>
+    <div class="card stack"><h3>Dinlenme sayacı</h3>
       <div class="set2"><div class="field"><label class="lbl" for="stRO">Sayaç</label><select id="stRO">${opt(['1','0'],restOn()?'1':'0',oo)}</select></div>
       <div class="field"><label class="lbl" for="stRS">Süre</label><select id="stRS">${opt([45,60,75,90,105,120,150,180,240],restSec(),v=>v+' sn')}</select></div></div>
       <div class="xs muted">Bir hareketi işaretleyince başlar. Süre bitince telefon titrer${NATIVE?', uygulama kapalı olsa da':''}.</div></div>
@@ -694,6 +724,8 @@ document.addEventListener('click',ev=>{
     case'restSkip':restStop();break;
     case'water':waterAdd(+d.d);break;
     case'settings':sheetSettings();break;
+    case'theme':{applyTheme(d.k);document.querySelectorAll('.themes button').forEach(b=>{const on=b.dataset.k===d.k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+      S.settings={...S.settings,theme:d.k};save('settings/main',S.settings,600);render();break}
     case'note':sheetNote(d.n);break;
     case'reopen':restStop();S.draft.finished=false;delete S.draft.finishedAt;persistSession(0);render();break;
     case'calOpen':{const ws=gymDates()[d.d];S.gymDate=d.d;S.gymDay=ws?ws[0].day:null;S.draft=null;go('gym');break}
@@ -737,7 +769,7 @@ render(false);
   let rt;rr=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(busy()){S.needR=true;return}render()},60)};
   document.addEventListener('focusout',()=>setTimeout(()=>{if(S.needR&&!busy()){S.needR=false;render()}},80));
   db.doc('program/main').onSnapshot(s=>{S.progLoaded=true;if(s.exists&&!PD)S.program=clone(s.data());rr()},err);
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.settings={...s.data()};waterPlan();rr()},err);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.settings={...s.data()};if(S.settings.theme&&S.settings.theme!==themeNow())applyTheme(S.settings.theme);waterPlan();rr()},err);
   db.collection('workouts').orderBy('date','desc').limit(800).onSnapshot(q=>{S.workouts=q.docs.map(d=>({id:d.id,...clone(d.data())})).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.updatedAt||0)-(a.updatedAt||0));rr()},err);
   db.collection('body').orderBy('date','asc').limit(1000).onSnapshot(q=>{S.body=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);rr()},err);
   db.collection('water').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data(),o=S.water[d.id];m[d.id]=o&&(o.updatedAt||0)>(x.updatedAt||0)?o:{...x}});S.water=m;waterPlan();rr()},err);
