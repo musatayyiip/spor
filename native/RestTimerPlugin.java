@@ -20,12 +20,13 @@ public class RestTimerPlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        Double endAt = call.getDouble("endAt");
-        if (endAt == null) {
+        // JSON whole numbers this large arrive as Long, which PluginCall.getDouble() does not accept.
+        double endAt = call.getData().optDouble("endAt", 0);
+        if (endAt <= 0) {
             call.reject("endAt gerekli");
             return;
         }
-        long end = endAt.longValue();
+        long end = (long) endAt;
         long left = end - System.currentTimeMillis();
         Context c = getContext();
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

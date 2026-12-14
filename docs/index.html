@@ -227,13 +227,14 @@ body.resting #app{padding-bottom:110px}
 .syncline button{color:var(--gym);font-weight:600;text-decoration:underline;text-underline-offset:2px;min-height:28px}
 #intro{position:fixed;inset:0;z-index:100;background:#03060c;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease}
 #intro video{width:100%;max-width:calc(100vh * .75);aspect-ratio:3/4;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%)}
+#intro video{opacity:0;transition:opacity .2s}#intro.play video{opacity:1}
 #intro img{display:none;width:44vw;max-width:220px;border-radius:22%}
 #intro.still video{display:none}#intro.still img{display:block}
 #intro.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="intro"><video src="intro.mp4" muted playsinline autoplay preload="auto"></video><img src="logo.png" alt="FitRise"></div>
+<div id="intro"><video src="intro.mp4" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" muted playsinline autoplay preload="auto"></video><img src="logo.png" alt="FitRise"></div>
 <script>
 /* opening animation: once per cold start, tap to skip, still logo if the video cannot play */
 (()=>{const el=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('intro')==='1'}catch(e){}
@@ -242,7 +243,7 @@ body.resting #app{padding-bottom:110px}
   const v=el.querySelector('video');let done=false;
   const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),450)};
   const still=()=>{if(done||el.classList.contains('still'))return;el.classList.add('still');setTimeout(end,1600)};
-  v.addEventListener('ended',()=>setTimeout(end,250));v.addEventListener('error',still);el.addEventListener('click',end);
+  v.addEventListener('playing',()=>el.classList.add('play'));v.addEventListener('ended',()=>setTimeout(end,250));v.addEventListener('error',still);el.addEventListener('click',end);
   try{const p=v.play();if(p&&p.catch)p.catch(still)}catch(e){still()}
   setTimeout(()=>{if(!done&&v.currentTime<0.05)still()},1500);setTimeout(end,6000);
 })();
@@ -397,7 +398,7 @@ const restOn=()=>S.settings.restOn!==false;
 const restSec=()=>Math.min(600,Math.max(15,Math.round(+S.settings.restSec||90)));
 const REST={end:0,t:null,over:0,seq:0,chain:Promise.resolve(),armed:false};
 function restNotify(on){if(!LN)return;const q=++REST.seq;REST.armed=!!on;
-  if(RT){try{(on?RT.start({endAt:REST.end,title:'Dinlenme',text:'Süre bitince telefon titrer'}):RT.stop()).catch(()=>{})}catch(e){}}
+  if(RT){try{(on?RT.start({endAt:Math.floor(REST.end)+0.5,title:'Dinlenme',text:'Süre bitince telefon titrer'}):RT.stop()).catch(()=>{})}catch(e){}}
   REST.chain=REST.chain.then(async()=>{try{await LN.cancel({notifications:[{id:REST_ID}]})}catch(e){}
     if(q!==REST.seq||!on)return;
     try{await channels();await LN.schedule({notifications:[{id:REST_ID,title:'Dinlenme bitti',body:'Sıradaki harekete geç.',channelId:'dinlenme',schedule:{at:new Date(REST.end),allowWhileIdle:true},autoCancel:true}]})}catch(e){}})}
@@ -774,7 +775,7 @@ render(false);
   db.collection('body').orderBy('date','asc').limit(1000).onSnapshot(q=>{S.body=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);rr()},err);
   db.collection('water').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data(),o=S.water[d.id];m[d.id]=o&&(o.updatedAt||0)>(x.updatedAt||0)?o:{...x}});S.water=m;waterPlan();rr()},err);
   if(LN){try{LN.addListener('localNotificationActionPerformed',ev=>{if(ev&&ev.actionId==='ictim'){const add=()=>waterAdd(1);if(db.ready())add();else db.refresh().then(add,add)}})}catch(e){}
-    const tidy=()=>{try{LN.removeAllDeliveredNotifications()}catch(e){}};tidy();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tidy();waterPlan();if(REST.t)restTick()}})}
+    const tidy=async()=>{try{const r=await LN.getDeliveredNotifications();const ns=((r&&r.notifications)||[]).filter(n=>n.id!==9002);if(ns.length)await LN.removeDeliveredNotifications({notifications:ns})}catch(e){}};tidy();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tidy();waterPlan();if(REST.t)restTick()}})}
   const pull=()=>db.refresh().catch(()=>{});pull();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else db.flush()});
   addEventListener('online',()=>{pull();db.flush()});setInterval(()=>{if(document.visibilityState==='visible')pull()},300000);
