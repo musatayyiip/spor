@@ -35,6 +35,10 @@ jobs:
             <path android:fillColor="#FFFFFF" android:pathData="M3,9h2v6H3zM6,6h3v12H6zM9,11h6v2H9zM15,6h3v12h-3zM19,9h2v6h-2z"/>
           </vector>
           XML
+      - name: Silent notification sound
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          python3 -c "import wave;w=wave.open('android/app/src/main/res/raw/silent.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(8000);w.writeframes(bytes(3200));w.close()"
       - name: Manifest permissions and version
         run: |
           M=android/app/src/main/AndroidManifest.xml

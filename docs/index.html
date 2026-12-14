@@ -185,6 +185,21 @@ thead th{border-top:0;font-size:12px;color:var(--muted);font-weight:600}
   .ring-arc{transition:stroke-dashoffset .6s ease}
   .view{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(6px)}}}
 .field input[type=password]{width:100%}
+.water .drops{display:grid;gap:5px}
+.water .drop{height:22px;border-radius:7px;background:var(--surface2)}
+.water .drop.on{background:var(--week)}
+.water .round{background:var(--surface2);box-shadow:none}
+.water .round:disabled{opacity:.4}
+#rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;background:var(--fg);color:var(--bg);border-radius:99px;padding:8px 8px 8px 18px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 20px);white-space:nowrap}
+#rest[hidden]{display:none}
+#rest .rl{font-size:13px;opacity:.8}
+#rest b{font-family:var(--display);font-size:20px;font-weight:600;min-width:3.4ch;font-variant-numeric:tabular-nums}
+#rest button{background:color-mix(in srgb,var(--bg) 20%,transparent);color:var(--bg);border-radius:99px;padding:9px 13px;font-weight:600;font-size:14px;min-height:40px}
+#rest.over{background:var(--good)}
+#rest.over b{font-family:var(--body);font-size:15px;min-width:0}
+body.resting #app{padding-bottom:110px}
+@media (max-width:380px){#rest .rl{display:none}}
+.set2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .syncline{font-size:12px;color:var(--muted);text-align:center}
 .syncline button{color:var(--gym);font-weight:600;text-decoration:underline;text-underline-offset:2px;min-height:28px}
 </style>
@@ -224,7 +239,7 @@ const IC={
   up:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'};
 
-const S={db:null,dbState:'wait',progLoaded:false,program:null,settings:{},workouts:[],body:[],
+const S={db:null,dbState:'wait',progLoaded:false,program:null,settings:{},workouts:[],body:[],water:{},
   view:'home',gymDate:today(),gymDay:null,draft:null,calMonth:today().slice(0,7),calSel:null,bodyMetric:'weight',exSel:null};
 
 /* writes: one at a time per document, last value wins */
@@ -322,6 +337,81 @@ function spark(pts,color){if(pts.length<2)return'';const W=70,H=30;const ys=pts.
   const d=pts.map((p,i)=>(i?'L':'M')+(i/(pts.length-1)*W).toFixed(1)+' '+(H-3-((p.y-lo)/((hi-lo)||1))*(H-6)).toFixed(1)).join(' ');
   return`<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(${color})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 
+/* ---------- native shell (Capacitor): notifications and vibration ---------- */
+const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const LN=NATIVE&&CAP.Plugins&&CAP.Plugins.LocalNotifications||null,HAP=NATIVE&&CAP.Plugins&&CAP.Plugins.Haptics||null;
+const REST_ID=9001,W_IDS=9100;
+function buzz(){try{if(HAP)HAP.vibrate({duration:500});else navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+let chP=null;function channels(){if(!LN)return Promise.resolve();return chP=chP||(async()=>{
+  await LN.createChannel({id:'dinlenme',name:'Dinlenme sayacı',description:'Dinlenme süresi bitince titreşim',importance:4,visibility:1,sound:'silent.wav',vibration:true});
+  await LN.createChannel({id:'su',name:'Su hatırlatıcısı',description:'Gün içinde su içme hatırlatmaları',importance:4,visibility:1,vibration:true});
+  try{await LN.registerActionTypes({types:[{id:'su',actions:[{id:'ictim',title:'İçtim, 1 bardak ekle'}]}]})}catch(e){}
+  try{await LN.deleteChannel({id:'spor'})}catch(e){}})().catch(()=>{chP=null})}
+async function notifPerm(ask){if(!LN)return false;try{let p=await LN.checkPermissions();if(p.display!=='granted'&&ask)p=await LN.requestPermissions();return p.display==='granted'}catch(e){return false}}
+
+/* ---------- rest timer ---------- */
+const restOn=()=>S.settings.restOn!==false;
+const restSec=()=>Math.min(600,Math.max(15,Math.round(+S.settings.restSec||90)));
+const REST={end:0,t:null,over:0,seq:0,chain:Promise.resolve(),armed:false};
+function restNotify(on){if(!LN)return;const q=++REST.seq;REST.armed=!!on;
+  REST.chain=REST.chain.then(async()=>{try{await LN.cancel({notifications:[{id:REST_ID}]})}catch(e){}
+    if(q!==REST.seq||!on)return;
+    try{await channels();await LN.schedule({notifications:[{id:REST_ID,title:'Dinlenme bitti',body:'Sıradaki harekete geç.',channelId:'dinlenme',schedule:{at:new Date(REST.end),allowWhileIdle:true},autoCancel:true}]})}catch(e){}})}
+function restEl(){let b=$('#rest');if(!b){b=document.createElement('div');b.id='rest';b.hidden=true;b.setAttribute('role','timer');document.body.appendChild(b)}return b}
+function restStart(sec){REST.end=Date.now()+sec*1000;REST.over=0;restNotify(true);clearInterval(REST.t);REST.t=setInterval(restTick,250);restTick()}
+function restStop(){clearInterval(REST.t);REST.t=null;REST.end=0;REST.over=0;restNotify(false);const b=restEl();b.hidden=true;b.dataset.mode='';document.body.classList.remove('resting')}
+function restTick(){const b=restEl();const ms=REST.end-Date.now();const left=Math.ceil(ms/1000);const vis=document.visibilityState==='visible';
+  if(ms<=800&&ms>0&&vis&&REST.armed)restNotify(false);
+  if(left<=0){if(!REST.over){if(ms<-8000){restStop();return}REST.over=Date.now()+8000;if(vis&&ms>-1500)buzz();
+      b.dataset.mode='over';b.className='over';b.innerHTML=`<b>Dinlenme bitti</b><button data-act="restSkip">Tamam</button>`;b.hidden=false}
+    else if(Date.now()>REST.over)restStop();return}
+  if(b.dataset.mode!=='run'){b.dataset.mode='run';b.className='';b.innerHTML=`<span class="rl">Dinlenme</span><b id="restT"></b><button data-act="restAdj" data-d="-15" aria-label="15 saniye azalt">−15</button><button data-act="restAdj" data-d="15" aria-label="15 saniye ekle">+15</button><button data-act="restSkip">Geç</button>`}
+  $('#restT').textContent=Math.floor(left/60)+':'+pad(left%60);b.hidden=false;document.body.classList.add('resting')}
+
+/* ---------- water ---------- */
+const waterOn=()=>S.settings.waterOn!==false;
+const waterOf=d=>(S.water[d]&&+S.water[d].glasses)||0;
+const waterGoal=()=>Math.min(20,Math.max(1,Math.round(+S.settings.waterGoal||10)));
+const clampH=(v,def)=>{const n=Math.round(+v);return Number.isFinite(n)&&v!=null&&v!==''?Math.min(23,Math.max(0,n)):def};
+const waterHours=()=>{const st=S.settings;const from=clampH(st.waterFrom,9),to=clampH(st.waterTo,21),ev=Math.min(12,Math.max(1,Math.round(+st.waterEvery||2)));const out=[];for(let h=from;h<=to;h+=ev)out.push(h);return out};
+function waterAdd(n){const t=today();const g0=waterOf(t),g=Math.max(0,g0+n);if(g===g0)return;const doc={date:t,glasses:g,updatedAt:Date.now()};
+  S.water={...S.water,[t]:doc};save('water/'+t,doc,0);if(g===waterGoal()&&g>g0)toast('Bugünkü su hedefi tamam');waterPlan();render()}
+function waterCard(){if(!waterOn())return'';const g=waterOf(today()),goal=waterGoal(),ml=+S.settings.waterMl||250;let dr='';for(let i=0;i<goal;i++)dr+=`<span class="drop ${i<g?'on':''}"></span>`;
+  const hs=waterHours();const rem=S.settings.waterRemind!==false;
+  return`<div class="card stack water"><div class="row between"><div><div class="lbl">Su</div><h3><span class="num">${g}</span> / ${goal} bardak</h3></div><div class="row"><button class="round" data-act="water" data-d="-1" aria-label="Bir bardak azalt" ${g?'':'disabled'}>−</button><button class="btn dark" data-act="water" data-d="1">+1 bardak</button></div></div>
+    <div class="drops" style="grid-template-columns:repeat(${goal},1fr)" aria-hidden="true">${dr}</div>
+    <div class="lbl">${fmt(g*ml/1000,2)} L içtin · ${g>=goal?'bugünkü hedef tamam':'hedefe '+(goal-g)+' bardak kaldı'}${NATIVE?' · '+(rem&&hs.length?'hatırlatma '+pad(hs[0])+':00–'+pad(hs[hs.length-1])+':00':'hatırlatma kapalı'):''}</div></div>`}
+let wpT=null,wpSig='';function waterPlan(){if(!LN)return;clearTimeout(wpT);wpT=setTimeout(()=>waterPlanNow().catch(()=>{}),900)}
+async function waterPlanNow(){const st=S.settings;const t=today();const on=waterOn()&&st.waterRemind!==false;const hs=waterHours();
+  const sig=JSON.stringify([t,on,hs,waterOf(t),waterGoal()]);if(sig===wpSig)return;
+  const pen=((await LN.getPending()).notifications||[]).filter(n=>n.id>=W_IDS&&n.id<W_IDS+400).map(n=>({id:n.id}));if(pen.length)await LN.cancel({notifications:pen});
+  wpSig=sig;if(!on||!(await notifPerm(false)))return;await channels();
+  const now=Date.now(),out=[];const t0=new Date();t0.setHours(0,0,0,0);
+  for(let d=0;d<7;d++){const day=new Date(t0);day.setDate(day.getDate()+d);if(d===0&&waterOf(t)>=waterGoal())continue;
+    hs.forEach(h=>{const at=new Date(day);at.setHours(h,0,0,0);if(at.getTime()<=now+60000)return;
+      out.push({id:W_IDS+d*24+h,title:'Su içme zamanı',body:d===0?'Bugün '+waterOf(t)+' / '+waterGoal()+' bardak içtin.':'Bir bardak su iç.',channelId:'su',actionTypeId:'su',schedule:{at,allowWhileIdle:true},autoCancel:true})})}
+  if(out.length)await LN.schedule({notifications:out})}
+
+/* ---------- settings sheet ---------- */
+function sheetSettings(){const st=S.settings;const opt=(vals,cur,f=x=>x)=>vals.map(v=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${f(v)}</option>`).join('');
+  const hrs=[...Array(24).keys()],hh=h=>pad(h)+':00',oo=v=>v==='1'?'Açık':'Kapalı';
+  openSheet('Ayarlar',`<div class="card stack"><h3>Dinlenme sayacı</h3>
+      <div class="set2"><div class="field"><label class="lbl" for="stRO">Sayaç</label><select id="stRO">${opt(['1','0'],restOn()?'1':'0',oo)}</select></div>
+      <div class="field"><label class="lbl" for="stRS">Süre</label><select id="stRS">${opt([45,60,75,90,105,120,150,180,240],restSec(),v=>v+' sn')}</select></div></div>
+      <div class="xs muted">Bir hareketi işaretleyince başlar. Süre bitince telefon titrer${NATIVE?', uygulama kapalı olsa da':''}.</div></div>
+    <div class="card stack"><h3>Su</h3>
+      <div class="set2"><div class="field"><label class="lbl" for="stWO">Su takibi</label><select id="stWO">${opt(['1','0'],waterOn()?'1':'0',oo)}</select></div>
+      <div class="field"><label class="lbl" for="stWG">Günlük hedef</label><select id="stWG">${opt([6,8,10,12,14,16],waterGoal(),v=>v+' bardak')}</select></div>
+      <div class="field"><label class="lbl" for="stWR">Hatırlatma</label><select id="stWR">${opt(['1','0'],st.waterRemind!==false?'1':'0',oo)}</select></div>
+      <div class="field"><label class="lbl" for="stWE">Sıklık</label><select id="stWE">${opt([1,2,3,4],Math.min(4,Math.max(1,Math.round(+st.waterEvery||2))),v=>v+' saatte bir')}</select></div>
+      <div class="field"><label class="lbl" for="stWF">İlk hatırlatma</label><select id="stWF">${opt(hrs,clampH(st.waterFrom,9),hh)}</select></div>
+      <div class="field"><label class="lbl" for="stWT">Son hatırlatma</label><select id="stWT">${opt(hrs,clampH(st.waterTo,21),hh)}</select></div></div>
+      <div class="xs muted">${NATIVE?'Hedefe ulaştığın gün kalan hatırlatmalar gelmez.':'Hatırlatmalar yalnız telefondaki uygulamada çalışır.'}</div></div>
+    <button class="btn dark full" id="stSave">Kaydet</button>`,sh=>{$('#stSave',sh).onclick=async()=>{const v=id=>$('#'+id,sh).value;
+      S.settings={...S.settings,restOn:v('stRO')==='1',restSec:+v('stRS'),waterOn:v('stWO')==='1',waterGoal:+v('stWG'),waterRemind:v('stWR')==='1',waterEvery:+v('stWE'),waterFrom:+v('stWF'),waterTo:Math.max(+v('stWF'),+v('stWT'))};
+      save('settings/main',S.settings,0);closeSheet();if(!restOn())restStop();render();
+      if(LN&&waterOn()&&S.settings.waterRemind!==false&&!(await notifPerm(true)))toast('Bildirim izni yok, hatırlatma gelmez');wpSig='';waterPlan();toast('Ayarlar kaydedildi')}})}
+
 /* ---------- home ---------- */
 function calCard(){
   const m=S.calMonth;const gd=gymDates();const t=today();
@@ -338,9 +428,9 @@ function calCard(){
 function selCard(){const sel=S.calSel;if(!sel)return'';const t=today();const ws=gymDates()[sel]||[];
   return`<div class="card stack"><div class="row between"><h3>${esc(trLong(sel))}</h3>${sel<=t?`<button class="btn link small" data-act="calOpen" data-d="${sel}">${ws.length?'Düzenle':'Antrenman gir'}</button>`:''}</div>
     ${ws.length?ws.map(w=>`<div><div class="lbl" style="margin-bottom:2px">${w.day}. gün</div>${doneEntries(w).map(e=>`<div class="li"><div class="grow">${esc(e.ex)}</div><b class="num">${fmt(e.kg)} kg</b></div>`).join('')}</div>`).join('')
-      :`<div class="empty" style="padding:8px">Bu gün antrenman kaydı yok.</div>`}</div>`}
+      :`<div class="empty" style="padding:8px">Bu gün antrenman kaydı yok.</div>`}${waterOn()&&waterOf(sel)?`<div class="li" style="border-top:1px solid var(--line)"><div class="grow">Su</div><b class="num">${waterOf(sel)} / ${waterGoal()} bardak</b></div>`:''}</div>`}
 function syncLine(){const sy=S.sync;if(!sy)return'';
-  return`<p class="syncline">${sy.pending?sy.pending+' değişiklik gönderiliyor':'Kayıtlar eşitlendi'} · <button data-act="setupOpen">Bağlantı ayarları</button></p>`}
+  return`<p class="syncline">${sy.pending?sy.pending+' değişiklik gönderiliyor':'Kayıtlar eşitlendi'} · <button data-act="settings">Ayarlar</button> · <button data-act="setupOpen">Bağlantı</button></p>`}
 function renderSetup(){const c=loadCfg()||{};
   return`<div class="hello"><div class="brand"><span class="logo">${IC.gym}</span><b>SPOR</b></div><h1>Bağlantı</h1></div>
   <div class="card stack"><p class="small" style="margin:0">Kayıtların özel bir depoda duruyor. Bu cihazın onları okuyup yazabilmesi için erişim anahtarını bir kez yapıştır. Anahtar yalnız bu cihazda saklanır.</p>
@@ -363,6 +453,7 @@ function renderHome(){
   <button class="hero" data-go="gym" data-today="1"><span><span class="t">Antrenman</span>
       <span class="v">${fin?'Bugün tamamlandı':todayW?todayW.day+'. gün sürüyor':nd+'. gün sırada'}</span><span class="s">${todayW?tDone+' hareket kaydedildi':lastW?'Son antrenman: '+trDate(lastW.date):'Henüz kayıt yok'}</span></span>
     <span class="go">${fin?'Gör':todayW?'Devam et':'Başla'}</span></button>
+  ${waterCard()}
   <div class="tiles">
     <button class="tile" data-go="body"><span class="ic" style="background:var(--day-t);color:var(--day)">${IC.body}</span>${spark(wpts.slice(-10),'--day')}<span class="t">Vücut</span>
       <span class="v">${L?fmt(L.weight)+' kg':'Ölçüm yok'}</span><span class="s">${L&&F&&L!==F?(L.weight>=F.weight?'+':'−')+fmt(Math.abs(L.weight-F.weight))+' kg, '+trDate(F.date)+'\'den beri':L?trDate(L.date):'Ölçüm ekle'}</span></button>
@@ -540,7 +631,7 @@ function sheetFinish(){const ses=S.draft;const day=S.program.days[S.gymDay-1];
     ${open.length?`<div class="small muted">İşaretlemediğin ${open.length} hareket var: ${open.map(e=>esc(e.ex)).join(', ')}.</div>`:''}</div>
     ${open.length?`<button class="btn dark full" id="fAll">Hepsini yapıldı say ve bitir</button>${done.length?`<button class="btn full" id="fDone">Sadece işaretlileri kaydet</button>`:''}`:`<button class="btn dark full" id="fDone">Bitir ve kaydet</button>`}`,sh=>{
     const fin=all=>{if(all)open.forEach(e=>e.done=true);if(!hasDone(ses)){toast('Kaydedilecek hareket yok');return}
-      ses.finished=true;ses.finishedAt=Date.now();persistSession(0);S.calMonth=ses.date.slice(0,7);S.calSel=null;go('home');sheetSummary(ses)};
+      ses.finished=true;ses.finishedAt=Date.now();persistSession(0);restStop();S.calMonth=ses.date.slice(0,7);S.calSel=null;go('home');sheetSummary(ses)};
     const a=$('#fAll',sh);if(a)a.onclick=()=>fin(true);const b=$('#fDone',sh);if(b)b.onclick=()=>fin(false)})}
 function sheetNote(name){const cur=noteOf(name);
   openSheet(name,`<div class="field"><label class="lbl" for="nt">Makine ayarı ya da not</label><input id="nt" value="${esc(cur)}" placeholder="ör. koltuk 4, sırt dayanağı 2" maxlength="120" autocomplete="off"></div>
@@ -566,7 +657,8 @@ document.addEventListener('click',ev=>{
     case'pickDay':S.gymDay=+d.n;S.draft=null;render();break;
     case'kg':{const e=S.draft.entries[+d.e];const st=stepFor(e.kg);e.kg=Math.max(0,Math.round(((e.kg||0)+st*(+d.d))*100)/100);if(e.done)persistSession(800);render();break}
     case'done':{const e=S.draft.entries[+d.e];if(!e.done&&e.kg==null){const i=$(`[data-kg="${d.e}"]`);i&&i.focus();toast('Önce kiloyu gir');return}
-      e.done=!e.done;persistSession(200);if(e.done&&bumpLater(bumpOf(e.ex),S.draft))setBump(e.ex,null);render();break}
+      e.done=!e.done;persistSession(200);if(e.done&&bumpLater(bumpOf(e.ex),S.draft))setBump(e.ex,null);
+      if(e.done&&restOn()&&S.gymDate===today()&&!isFinished(S.draft)&&S.draft.entries.some(x=>!x.done))restStart(restSec());render();break}
     case'bump':{const e=S.draft.entries[+d.e];const b=bumpOf(e.ex);
       if(b&&b.from===S.draft.id){setBump(e.ex,null);toast('Hatırlatma kaldırıldı')}
       else{setBump(e.ex,{from:S.draft.id,kg:e.kg!=null?e.kg:null});toast('Sonraki '+e.ex+' antrenmanında hatırlatacağım')}
@@ -576,8 +668,12 @@ document.addEventListener('click',ev=>{
     case'calDay':S.calSel=S.calSel===d.d?null:d.d;render();break;
     case'finish':sheetFinish();break;
     case'summary':sheetSummary(S.draft);break;
+    case'restAdj':restStart(Math.max(5,Math.ceil((REST.end-Date.now())/1000)+(+d.d)));break;
+    case'restSkip':restStop();break;
+    case'water':waterAdd(+d.d);break;
+    case'settings':sheetSettings();break;
     case'note':sheetNote(d.n);break;
-    case'reopen':S.draft.finished=false;delete S.draft.finishedAt;persistSession(0);render();break;
+    case'reopen':restStop();S.draft.finished=false;delete S.draft.finishedAt;persistSession(0);render();break;
     case'calOpen':{const ws=gymDates()[d.d];S.gymDate=d.d;S.gymDay=ws?ws[0].day:null;S.draft=null;go('gym');break}
     case'editProg':PD=null;sheetProgram();break;
     case'pAdd':PD.days[+d.d].items.push({name:'Yeni hareket'});sheetProgram();break;
@@ -619,9 +715,12 @@ render(false);
   let rt;rr=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(busy()){S.needR=true;return}render()},60)};
   document.addEventListener('focusout',()=>setTimeout(()=>{if(S.needR&&!busy()){S.needR=false;render()}},80));
   db.doc('program/main').onSnapshot(s=>{S.progLoaded=true;if(s.exists&&!PD)S.program=clone(s.data());rr()},err);
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.settings={...s.data()};rr()},err);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.settings={...s.data()};waterPlan();rr()},err);
   db.collection('workouts').orderBy('date','desc').limit(800).onSnapshot(q=>{S.workouts=q.docs.map(d=>({id:d.id,...clone(d.data())})).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.updatedAt||0)-(a.updatedAt||0));rr()},err);
   db.collection('body').orderBy('date','asc').limit(1000).onSnapshot(q=>{S.body=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);rr()},err);
+  db.collection('water').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data(),o=S.water[d.id];m[d.id]=o&&(o.updatedAt||0)>(x.updatedAt||0)?o:{...x}});S.water=m;waterPlan();rr()},err);
+  if(LN){try{LN.addListener('localNotificationActionPerformed',ev=>{if(ev&&ev.actionId==='ictim'){const add=()=>waterAdd(1);if(db.ready())add();else db.refresh().then(add,add)}})}catch(e){}
+    const tidy=()=>{try{LN.removeAllDeliveredNotifications()}catch(e){}};tidy();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tidy();waterPlan();if(REST.t)restTick()}})}
   const pull=()=>db.refresh().catch(()=>{});pull();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else db.flush()});
   addEventListener('online',()=>{pull();db.flush()});setInterval(()=>{if(document.visibilityState==='visible')pull()},300000);
