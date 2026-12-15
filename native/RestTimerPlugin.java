@@ -6,6 +6,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
+import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -42,9 +44,20 @@ public class RestTimerPlugin extends Plugin {
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
+        String title = call.getString("title", "Dinlenme");
+        // The countdown is drawn by the system inside a custom row, so it shows on every skin and needs no updates from the app.
+        RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.notif_rest);
+        row.setTextViewText(R.id.rest_title, title);
+        row.setChronometer(R.id.rest_chrono, SystemClock.elapsedRealtime() + left, null, true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            row.setChronometerCountDown(R.id.rest_chrono, true);
+        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(row)
+            .setCustomBigContentView(row)
             .setSmallIcon(R.drawable.ic_stat_spor)
-            .setContentTitle(call.getString("title", "Dinlenme"))
+            .setContentTitle(title)
             .setContentText(call.getString("text", "Süre bitince telefon titrer"))
             .setWhen(end)
             .setShowWhen(true)
@@ -59,7 +72,6 @@ public class RestTimerPlugin extends Plugin {
         if (launch != null) {
             b.setContentIntent(PendingIntent.getActivity(c, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
-        b.getExtras().putBoolean("android.requestPromotedOngoing", true);
         nm.notify(ID, b.build());
         call.resolve();
     }

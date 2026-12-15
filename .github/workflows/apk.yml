@@ -42,7 +42,9 @@ jobs:
           mkdir -p android/app/src/main/res/raw
           python3 -c "import wave;w=wave.open('android/app/src/main/res/raw/silent.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(8000);w.writeframes(bytes(3200));w.close()"
       - name: Native code
-        run: cp native/*.java android/app/src/main/java/app/spor/defter/
+        run: |
+          cp native/*.java android/app/src/main/java/app/spor/defter/
+          cp -r native/res/. android/app/src/main/res/
       - name: Manifest permissions and version
         run: |
           M=android/app/src/main/AndroidManifest.xml
