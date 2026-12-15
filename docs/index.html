@@ -381,11 +381,11 @@ function pickAlt(it,ses){const pr=altPair(it);if(pr.length<2)return[it.name];
   const dn=pr.filter(n=>(ses.entries||[]).some(e=>e.ex===n&&e.done));if(dn.length)return dn;
   if(ses.alt&&pr.includes(ses.alt[it.name]))return[ses.alt[it.name]];
   for(const w of S.workouts){if(w.id===ses.id||w.date>ses.date||w.day!==ses.day)continue;
-    const d=pr.filter(n=>doneEntries(w).some(e=>e.ex===n));if(d.length===1)return[pr.find(n=>n!==d[0])];if(d.length===2)return[it.name]}
+    const d=pr.filter(n=>doneEntries(w).some(e=>e.ex===n));if(d.length===1)return[it.choice?d[0]:pr.find(n=>n!==d[0])];if(d.length===2)return[it.name]}
   return[it.name]}
 const setsN=it=>Math.min(6,Math.max(1,Math.round(+(it&&it.sets))||3));
 const setsOf=(e,n)=>e.sets!=null?Math.min(n,Math.max(0,Math.round(+e.sets)||0)):(e.done?n:0);
-function sesItems(day,ses){const out=[];(day?day.items:[]).forEach(it=>pickAlt(it,ses).forEach(n=>out.push({...it,name:n,pair:altPair(it),key:it.name})));return out}
+function sesItems(day,ses){const out=[];(day?day.items:[]).forEach(it=>pickAlt(it,ses).forEach(n=>out.push({...it,name:n,baseKg:n===it.alt&&it.altBaseKg!=null?it.altBaseKg:it.baseKg,pair:altPair(it),key:it.name})));return out}
 function nextDay(){
   const t=S.workouts.find(w=>w.date===S.gymDate&&hasDone(w));if(t)return t.day;
   const l=S.workouts.find(w=>hasDone(w)&&w.date<=S.gymDate);const n=S.program?S.program.days.length:3;
@@ -570,7 +570,7 @@ function renderGym(){
     const st=sameStreak(it.name,ses.id);const warn=st!=null&&!e.done&&(e.kg==null||e.kg<=st.kg);const note=noteOf(it.name);
     const bp=bumpOf(it.name);const bLater=bumpLater(bp,ses);const bHere=bp&&bp.from===ses.id;
     const N=setsN(it),sc=setsOf(e,N);
-    h+=`<section class="ex ${sc>=N?'done':''}"><div style="min-width:0"><div class="ex-name">${esc(it.name)}</div>${it.pair.length>1?`<div class="altline"><span>Dönüşümlü</span>${e.done?'':`<button data-act="alt" data-k="${esc(it.key)}" data-from="${esc(it.name)}" data-to="${esc(it.pair.find(n=>n!==it.name))}">Bugün ${esc(it.pair.find(n=>n!==it.name))} yap</button>`}</div>`:''}<div class="lastline">${lastTxt}</div>
+    h+=`<section class="ex ${sc>=N?'done':''}"><div style="min-width:0"><div class="ex-name">${esc(it.name)}</div>${it.pair.length>1?`<div class="altline"><span>${it.choice?'Seçenekli':'Dönüşümlü'}</span>${e.done?'':`<button data-act="alt" data-k="${esc(it.key)}" data-from="${esc(it.name)}" data-to="${esc(it.pair.find(n=>n!==it.name))}">Bugün ${esc(it.pair.find(n=>n!==it.name))} yap</button>`}</div>`:''}<div class="lastline">${lastTxt}</div>
       ${bLater&&!e.done?`<div class="bumpwarn">${IC.up}Bugün artıracaktın${last?' · geçen '+fmt(last.kg)+' kg':''}</div>`:warn?`<div class="warnline">${st.n} antrenmandır ${fmt(st.kg)} kg. Artırmayı dene.</div>`:''}
       <div class="exlinks"><button class="noteline ${note?'has':''}" data-act="note" data-n="${esc(it.name)}">${IC.pen}<span>${note?esc(note):'Not ekle'}</span></button>
       ${bLater?'':`<button class="bumpbtn ${bHere?'on':''}" data-act="bump" data-e="${ei}">${IC.up}<span>${bHere?'Sonraki sefer artırılacak':'Sonraki sefer artır'}</span></button>`}</div></div>
