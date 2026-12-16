@@ -413,6 +413,7 @@ let chP=null;function channels(){if(!LN)return Promise.resolve();return chP=chP|
 async function notifPerm(ask){if(!LN)return false;try{let p=await LN.checkPermissions();if(p.display!=='granted'&&ask)p=await LN.requestPermissions();return p.display==='granted'}catch(e){return false}}
 
 /* ---------- rest timer ---------- */
+const stallOn=()=>S.settings.stallWarn!==false;
 const restOn=()=>S.settings.restOn!==false;
 const restSec=()=>Math.min(600,Math.max(15,Math.round(+S.settings.restSec||90)));
 const REST={end:0,t:null,over:0,seq:0,chain:Promise.resolve(),armed:false};
@@ -473,6 +474,9 @@ function sheetSettings(){const st=S.settings;const opt=(vals,cur,f=x=>x)=>vals.m
       <div class="set2"><div class="field"><label class="lbl" for="stRO">Sayaç</label><select id="stRO">${opt(['1','0'],restOn()?'1':'0',oo)}</select></div>
       <div class="field"><label class="lbl" for="stRS">Süre</label><select id="stRS">${opt([45,60,75,90,105,120,150,180,240],restSec(),v=>v+' sn')}</select></div></div>
       <div class="xs muted">Bir hareketi işaretleyince başlar. Süre bitince telefon titrer${NATIVE?', uygulama kapalı olsa da':''}.</div></div>
+    <div class="card stack"><h3>Ağırlık artırma uyarısı</h3>
+      <div class="field"><label class="lbl" for="stSW">Uyarı</label><select id="stSW">${opt(['1','0'],stallOn()?'1':'0',oo)}</select></div>
+      <div class="xs muted">Bir harekette uzun süre aynı kiloda kalınca kartta “Artırmayı dene” yazar.</div></div>
     <div class="card stack"><h3>Su</h3>
       <div class="set2"><div class="field"><label class="lbl" for="stWO">Su takibi</label><select id="stWO">${opt(['1','0'],waterOn()?'1':'0',oo)}</select></div>
       <div class="field"><label class="lbl" for="stWG">Günlük hedef</label><select id="stWG">${opt(gs.includes(waterGoal())?gs:[...gs,waterGoal()].sort((a,b)=>a-b),waterGoal(),v=>v+' ml')}</select></div>
@@ -483,7 +487,7 @@ function sheetSettings(){const st=S.settings;const opt=(vals,cur,f=x=>x)=>vals.m
       <div class="field"><label class="lbl" for="stWT">Son hatırlatma</label><select id="stWT">${opt(ends,Math.max(1,clampH(st.waterTo,21,24)),h=>hh(h)+(h===24?' (gece yarısı)':''))}</select></div></div>
       <div class="xs muted">${NATIVE?'Hedefe ulaştığın gün kalan hatırlatmalar gelmez.':'Hatırlatmalar yalnız telefondaki uygulamada çalışır.'}</div></div>
     <button class="btn dark full" id="stSave">Kaydet</button><button class="btn link small" data-act="setupOpen" style="align-self:center">Bağlantı ayarları</button>`,sh=>{$('#stSave',sh).onclick=async()=>{const v=id=>$('#'+id,sh).value;
-      S.settings={...S.settings,restOn:v('stRO')==='1',restSec:+v('stRS'),waterOn:v('stWO')==='1',waterGoalMl:+v('stWG'),waterStep:+v('stWS'),waterRemind:v('stWR')==='1',waterEvery:+v('stWE'),waterFrom:+v('stWF'),waterTo:Math.max(+v('stWF'),+v('stWT'))};
+      S.settings={...S.settings,stallWarn:v('stSW')==='1',restOn:v('stRO')==='1',restSec:+v('stRS'),waterOn:v('stWO')==='1',waterGoalMl:+v('stWG'),waterStep:+v('stWS'),waterRemind:v('stWR')==='1',waterEvery:+v('stWE'),waterFrom:+v('stWF'),waterTo:Math.max(+v('stWF'),+v('stWT'))};
       save('settings/main',S.settings,0);closeSheet();if(!restOn())restStop();render();
       if(LN&&waterOn()&&S.settings.waterRemind!==false&&!(await notifPerm(true)))toast('Bildirim izni yok, hatırlatma gelmez');wpSig='';waterPlan();toast('Ayarlar kaydedildi')}})}
 
@@ -567,7 +571,7 @@ function renderGym(){
   items.forEach(it=>{
     const ei=ses.entries.findIndex(e=>e.ex===it.name);const e=ses.entries[ei];const last=lastFor(it.name,ses.id);
     const lastTxt=last?`Geçen sefer <b>${fmt(last.kg)} kg</b> · ${trDate(last.date)}`:(it.baseKg!=null?`Başlangıç <b>${fmt(it.baseKg)} kg</b>`:'İlk kez, kiloyu gir');
-    const st=sameStreak(it.name,ses.id);const warn=st!=null&&!e.done&&(e.kg==null||e.kg<=st.kg);const note=noteOf(it.name);
+    const st=sameStreak(it.name,ses.id);const warn=stallOn()&&st!=null&&!e.done&&(e.kg==null||e.kg<=st.kg);const note=noteOf(it.name);
     const bp=bumpOf(it.name);const bLater=bumpLater(bp,ses);const bHere=bp&&bp.from===ses.id;
     const N=setsN(it),sc=setsOf(e,N);
     h+=`<section class="ex ${sc>=N?'done':''}"><div style="min-width:0"><div class="ex-name">${esc(it.name)}</div>${it.pair.length>1?`<div class="altline"><span>${it.choice?'Seçenekli':'Dönüşümlü'}</span>${e.done?'':`<button data-act="alt" data-k="${esc(it.key)}" data-from="${esc(it.name)}" data-to="${esc(it.pair.find(n=>n!==it.name))}">Bugün ${esc(it.pair.find(n=>n!==it.name))} yap</button>`}</div>`:''}<div class="lastline">${lastTxt}</div>
