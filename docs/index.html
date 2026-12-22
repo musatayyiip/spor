@@ -571,13 +571,13 @@ function renderGym(){
   items.forEach(it=>{
     const ei=ses.entries.findIndex(e=>e.ex===it.name);const e=ses.entries[ei];const last=lastFor(it.name,ses.id);
     const lastTxt=last?`Geçen sefer <b>${fmt(last.kg)} kg</b> · ${trDate(last.date)}`:(it.baseKg!=null?`Başlangıç <b>${fmt(it.baseKg)} kg</b>`:'İlk kez, kiloyu gir');
-    const st=sameStreak(it.name,ses.id);const warn=stallOn()&&st!=null&&!e.done&&(e.kg==null||e.kg<=st.kg);const note=noteOf(it.name);
+    const st=sameStreak(it.name,ses.id);const lo=!!it.lower;const arw=lo?IC.up.replace('<svg ','<svg style="transform:rotate(180deg)" '):IC.up;const warn=stallOn()&&st!=null&&!e.done&&(e.kg==null||(lo?e.kg>=st.kg:e.kg<=st.kg));const note=noteOf(it.name);
     const bp=bumpOf(it.name);const bLater=bumpLater(bp,ses);const bHere=bp&&bp.from===ses.id;
     const N=setsN(it),sc=setsOf(e,N);
     h+=`<section class="ex ${sc>=N?'done':''}"><div style="min-width:0"><div class="ex-name">${esc(it.name)}</div>${it.pair.length>1?`<div class="altline"><span>${it.choice?'Seçenekli':'Dönüşümlü'}</span>${e.done?'':`<button data-act="alt" data-k="${esc(it.key)}" data-from="${esc(it.name)}" data-to="${esc(it.pair.find(n=>n!==it.name))}">Bugün ${esc(it.pair.find(n=>n!==it.name))} yap</button>`}</div>`:''}<div class="lastline">${lastTxt}</div>
-      ${bLater&&!e.done?`<div class="bumpwarn">${IC.up}Bugün artıracaktın${last?' · geçen '+fmt(last.kg)+' kg':''}</div>`:warn?`<div class="warnline">${st.n} antrenmandır ${fmt(st.kg)} kg. Artırmayı dene.</div>`:''}
+      ${bLater&&!e.done?`<div class="bumpwarn">${arw}Bugün ${lo?'azaltacaktın':'artıracaktın'}${last?' · geçen '+fmt(last.kg)+' kg':''}</div>`:warn?`<div class="warnline">${st.n} antrenmandır ${fmt(st.kg)} kg. ${lo?'Azaltmayı':'Artırmayı'} dene.</div>`:''}
       <div class="exlinks"><button class="noteline ${note?'has':''}" data-act="note" data-n="${esc(it.name)}">${IC.pen}<span>${note?esc(note):'Not ekle'}</span></button>
-      ${bLater?'':`<button class="bumpbtn ${bHere?'on':''}" data-act="bump" data-e="${ei}">${IC.up}<span>${bHere?'Sonraki sefer artırılacak':'Sonraki sefer artır'}</span></button>`}</div></div>
+      ${bLater?'':`<button class="bumpbtn ${bHere?'on':''}" data-act="bump" data-e="${ei}">${arw}<span>${bHere?(lo?'Sonraki sefer azaltılacak':'Sonraki sefer artırılacak'):(lo?'Sonraki sefer azalt':'Sonraki sefer artır')}</span></button>`}</div></div>
       <div class="sets" role="group" aria-label="${esc(it.name)} setleri">${Array.from({length:N},(_,i)=>`<button class="setb ${i<sc?'on':''}" data-act="set" data-e="${ei}" data-i="${i}" data-n="${N}" aria-label="${i+1}. set ${i<sc?'yapıldı, geri al':'tamamla'}">${i<sc?IC.check:i+1}</button>`).join('')}</div>
       <div class="weight"><button class="round" data-act="kg" data-e="${ei}" data-d="-1" aria-label="Kiloyu azalt">−</button>
         <div class="kw"><input inputmode="decimal" data-kg="${ei}" value="${e.kg!=null?String(e.kg).replace('.',','):''}" placeholder="0" aria-label="${esc(it.name)} kilogram"><span class="u">kg</span></div>
